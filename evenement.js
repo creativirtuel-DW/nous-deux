@@ -33,7 +33,8 @@ function renderEvenement(){
   if(!el) return;
   const d = evtCompteARebours();
   // Visible seulement sur l'accueil, et jusqu'à la date de l'événement.
-  if(!d || typeof accueilVisible !== 'function' || !accueilVisible()){ el.style.display = 'none'; return; }
+  // 30/11/2026 : bannière retirée à la demande, la case « Love Calendrier » (avent.js) prend le relais.
+  if(true || !d || typeof accueilVisible !== 'function' || !accueilVisible()){ el.style.display = 'none'; return; }
   el.style.display = '';
   const html = '<span class="evt-ic">' + EVT.icone + '</span>'
     + '<span class="evt-txt"><small>Bientôt <button type="button" class="evt-plus" data-evt-plus>En savoir +</button></small><strong>' + EVT.titre + '</strong></span>'

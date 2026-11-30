@@ -278,6 +278,7 @@ function render(){
   renderEvenement();
   renderQDJ();
   renderPenseToi();
+  if(typeof renderAvent === 'function') renderAvent();
   renderParcours();
   renderEnvies();
   renderCoffreJour();
