@@ -205,6 +205,16 @@ function messageSoir(nomPartenaire, partenaireARepondu){
   };
 }
 
+// Soirée spéciale (30/11/2026) : veille de l'ouverture du Love Calendrier, remplace le 20 h.
+const SOIR_LUTINS = '2026-11-30';
+function messageLutins(){
+  return {
+    title: '🎄 Love Calendrier',
+    body: 'Les lutins arrivent demain ! N’oublie pas de venir voir ce qu’ils t’auront apporté !',
+    tag: 'lutins', url: './index.html'
+  };
+}
+
 async function envoyerOuPurger(env, room, joueur, inscrit, payload){
   try{
     const status = await envoyerPush(inscrit.sub, payload, env);
@@ -234,6 +244,9 @@ async function tournee(env, moment, cible){
           if(relance && paris(new Date(relance)).jour === paris(maintenant).jour) continue;
         }
         bilan.push([joueur, await envoyerOuPurger(env, room, joueur, inscrit, messageMatin())]);
+      }else if(paris(maintenant).jour === SOIR_LUTINS){
+        // Veille du Love Calendrier : tout le monde reçoit ce message à la place de celui de 20 h.
+        bilan.push([joueur, await envoyerOuPurger(env, room, joueur, inscrit, messageLutins())]);
       }else{
         const autre = joueur === 'p1' ? 'p2' : 'p1';
         const moi  = await env.QDJ.get('rep:' + room + ':' + jour + ':' + joueur);
