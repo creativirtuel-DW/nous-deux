@@ -116,6 +116,19 @@ function qdjInscrire(sub){
   qdjWorker({ action: 'inscrire', abonnement: sub, nom: me.name });
 }
 
+// Relance « 3 jours, ou + ! » (30/11/2026) : on dit au Worker qu'on est passé(e)
+// sur l'appli, au plus une fois par heure. Lui relance à 9 h après 3 jours d'absence.
+function absenceSignaler(){
+  if(typeof me === 'undefined' || !me || !me.id) return;
+  const cle = 'nd_vu_worker_' + (typeof roomCode !== 'undefined' ? roomCode : '') + '_' + me.id;
+  try{
+    if(Date.now() - (parseInt(localStorage.getItem(cle) || '0', 10)) < 3600000) return;
+    localStorage.setItem(cle, String(Date.now()));
+  }catch(e){}
+  qdjWorker({ action: 'vu' });
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') absenceSignaler(); });
+
 // ---------- actions ----------
 function qdjEnvoyer(){
   const champ = $('#qdj-champ');
@@ -274,7 +287,8 @@ function renderQDJ(){
   if(admin){
     html += '<div class="qdj-admin">Dev mod · tester la notification : '
       + '<button class="qdj-lien" data-qdj-test="matin">10 h</button> · '
-      + '<button class="qdj-lien" data-qdj-test="soir">20 h</button></div>';
+      + '<button class="qdj-lien" data-qdj-test="soir">20 h</button> · '
+      + '<button class="qdj-lien" data-qdj-test="absence">3 jours, ou + !</button></div>';
   }
 
   bloc.innerHTML = html;
@@ -293,7 +307,7 @@ function renderQDJ(){
   bloc.querySelectorAll('[data-qdj-test]').forEach(el => el.addEventListener('click', () => {
     el.textContent = '…';
     qdjWorker({ action: 'test', moment: el.dataset.qdjTest }).then(r => {
-      el.textContent = el.dataset.qdjTest === 'matin' ? '10 h' : '20 h';
+      el.textContent = { matin: '10 h', soir: '20 h', absence: '3 jours, ou + !' }[el.dataset.qdjTest];
       alert(r && r.bilan && r.bilan.length
         ? 'Notification envoyée (' + r.bilan.map(x => x[1]).join(', ') + ').'
         : 'Rien envoyé : ' + (r && r.error ? r.error : 'ce téléphone n\'est pas inscrit auprès du Worker (active les notifications).'));

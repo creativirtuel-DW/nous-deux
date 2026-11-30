@@ -234,6 +234,7 @@ function startApp(){
     if(!state) return;
     if(premiereFois){
       premiereFois = false; pcPurgerArchives();
+      if(typeof absenceSignaler === 'function') absenceSignaler();
       // Ouverte en touchant une notification : on va directement au bon jeu (25/11/2026).
       let aller = '';
       try{ aller = new URLSearchParams(location.search).get('aller') || ''; }catch(e){}

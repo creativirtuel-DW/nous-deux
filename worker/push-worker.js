@@ -154,6 +154,8 @@ async function envoyerPush(sub, payloadObj, env){
 
 const HEURE_MATIN = 10;   // heure de Paris de la question
 const HEURE_SOIR  = 20;   // heure de Paris de la relance
+const HEURE_ABSENCE = 9;  // heure de Paris de la relance « 3 jours, ou + ! » (30/11/2026)
+const ABSENCE_JOURS = 3;  // jours sans ouvrir l'appli avant la relance (puis tous les 3 jours)
 
 // Date + heure à Paris (gère tout seul l'heure d'été).
 function paris(date){
@@ -190,7 +192,7 @@ async function listerInscrits(env){
 function messageMatin(){
   return {
     title: '💭 Une pensée par jour',
-    body: 'Ta pensée du jour t\'attend… Touche pour la découvrir.',
+    body: '2 minutes de libre ? Venez découvrir si votre partenaire veut jouer avec vous !',   // 30/11/2026
     tag: 'qdj', url: './index.html'
   };
 }
@@ -198,9 +200,7 @@ function messageMatin(){
 function messageSoir(nomPartenaire, partenaireARepondu){
   return {
     title: '⏳ Une pensée par jour',
-    body: partenaireARepondu
-      ? nomPartenaire + ' a déjà répondu : il ne manque que toi pour garder la série !'
-      : 'Vous n\'avez pas encore répondu. Il vous reste jusqu\'à demain 10 h pour garder la série.',
+    body: '2 minutes de libre ? Venez découvrir si votre partenaire veut jouer avec vous !',   // 30/11/2026 (même texte qu'à 10 h)
     tag: 'qdj', url: './index.html'
   };
 }
@@ -228,6 +228,11 @@ async function tournee(env, moment, cible){
       if(!inscrit) continue;
 
       if(moment === 'matin'){
+        // Relancé(e) à 9 h pour absence ce même jour : pas de seconde notification à 10 h.
+        if(!cible){
+          const relance = parseInt(await env.QDJ.get('relance:' + room + ':' + joueur) || '0', 10);
+          if(relance && paris(new Date(relance)).jour === paris(maintenant).jour) continue;
+        }
         bilan.push([joueur, await envoyerOuPurger(env, room, joueur, inscrit, messageMatin())]);
       }else{
         const autre = joueur === 'p1' ? 'p2' : 'p1';
@@ -240,6 +245,47 @@ async function tournee(env, moment, cible){
     }
   }
   return { jour, bilan };
+}
+
+// =====================================================================
+//  RELANCE D'ABSENCE (30/11/2026)
+// =====================================================================
+// L'appli signale chaque ouverture (action « vu » → KV vu:<room>:<joueur> = horodatage).
+// À 9 h, celui/celle qui n'a pas ouvert l'appli depuis 3 jours ou plus reçoit
+// « 3 jours, ou + ! ». Une seule relance par tranche de 3 jours d'absence.
+function messageAbsence(nomPartenaire){
+  return {
+    title: 'Vous lui manquez…',
+    body: 'Plusieurs jours sans vous voir… Une petite pensée pour votre partenaire ? Venez lui dire sur l’appli !',
+    tag: 'absence', url: './index.html'
+  };
+}
+
+async function relanceAbsence(env, cible){
+  const maintenant = Date.now();
+  const rooms = await listerInscrits(env);
+  const bilan = [];
+  for(const room of Object.keys(rooms)){
+    if(cible && cible.room !== room) continue;
+    for(const joueur of ['p1', 'p2']){
+      if(cible && cible.joueur && cible.joueur !== joueur) continue;
+      const inscrit = rooms[room][joueur];
+      if(!inscrit) continue;
+      const autre = joueur === 'p1' ? 'p2' : 'p1';
+      const nomAutre = (rooms[room][autre] && rooms[room][autre].nom) || 'Ton/ta partenaire';
+      if(!cible){
+        const vu = parseInt(await env.QDJ.get('vu:' + room + ':' + joueur) || '0', 10);
+        // Jamais signalé (avant cette mise à jour) : on démarre le compte aujourd'hui.
+        if(!vu){ await env.QDJ.put('vu:' + room + ':' + joueur, String(maintenant)); continue; }
+        if(maintenant - vu < ABSENCE_JOURS * 86400000 - 3600000) continue;
+        const relance = parseInt(await env.QDJ.get('relance:' + room + ':' + joueur) || '0', 10);
+        if(relance > vu && maintenant - relance < ABSENCE_JOURS * 86400000 - 3600000) continue;
+        await env.QDJ.put('relance:' + room + ':' + joueur, String(maintenant));
+      }
+      bilan.push([joueur, await envoyerOuPurger(env, room, joueur, inscrit, messageAbsence(nomAutre))]);
+    }
+  }
+  return { bilan };
 }
 
 // ---------- point d'entrée ----------
@@ -297,6 +343,16 @@ export default {
         return json({ ok: true }, 200, headers);
       }
 
+      if(body.action === 'vu'){
+        await env.QDJ.put('vu:' + room + ':' + joueur, String(Date.now()));
+        return json({ ok: true }, 200, headers);
+      }
+
+      if(body.action === 'test' && body.moment === 'absence'){
+        try{ return json(await relanceAbsence(env, { room, joueur }), 200, headers); }
+        catch(e){ return json({ error: String(e && e.message || e) }, 500, headers); }
+      }
+
       if(body.action === 'test'){
         const moment = body.moment === 'soir' ? 'soir' : 'matin';
         try{ return json(await tournee(env, moment, { room, joueur }), 200, headers); }
@@ -323,7 +379,8 @@ export default {
     }
   },
 
-  // Déclencheur Cron Cloudflare : « 0 8,9,18,19 * * * » (heures UTC).
+  // Déclencheur Cron Cloudflare : « 0 7,8,9,18,19 * * * » (heures UTC ; 7 et 8 = 9 h de Paris
+  // en été / en hiver pour la relance d'absence, ajoutées le 30/11/2026).
   // On ne sait pas d'avance si Paris est en heure d'été ou d'hiver :
   // le Worker est réveillé aux deux heures possibles et n'agit qu'à la bonne.
   async scheduled(event, env, ctx){
@@ -331,5 +388,6 @@ export default {
     const h = paris(new Date(event.scheduledTime || Date.now())).heure;
     if(h === HEURE_MATIN) ctx.waitUntil(tournee(env, 'matin'));
     else if(h === HEURE_SOIR) ctx.waitUntil(tournee(env, 'soir'));
+    else if(h === HEURE_ABSENCE) ctx.waitUntil(relanceAbsence(env));
   }
 };
