@@ -129,7 +129,7 @@ function aventIntro(suite){
     + '<p>Voici <b>VOTRE</b> calendrier de l’Avent de couple ! Chaque jour, vous allez découvrir une surprise que votre partenaire devra réaliser.</p>'
     + '<p>3 niveaux de cartes seront proposés (🌶️ à 🌶️🌶️🌶️), de façon aléatoire. Votre partenaire ne reçoit pas la même carte que vous.</p>'
     + '<p>Chaque carte sera stockée dans votre application, et vous serez libre de l’utiliser au moment de votre choix.</p>'
-    + '<p class="av-intro-attention"><b>Attention !</b> Les cartes non utilisées seront perdues définitivement après le 25 décembre.</p>'
+    + '<p class="av-intro-attention"><b>Attention !</b> Chaque case doit être ouverte le jour même : une case non ouverte est perdue. Et les cartes non utilisées seront perdues définitivement après le 25 décembre.</p>'
     + '<p class="av-intro-fin">Alors, prêts à (vous) découvrir avant Noël ?</p>'
     + '<label class="qdj-aide-case av-intro-case"><input type="checkbox" id="av-intro-masquer"> Ne plus afficher</label>'
     + '<button type="button" class="btn-primary" data-av-intro-ok>C’est parti ! 💝</button></div>';
