@@ -67,12 +67,20 @@ async function main(){
   const src = readFileSync(join(RACINE, 'plaisirs-data.js'), 'utf8');
   const json = src.slice(src.indexOf('/*JSON*/') + 8, src.indexOf('/*FIN*/'));
   const plaisirs = JSON.parse(json);
+  // Cartes du Love Calendrier (30/11/2026), générées par outils/import-avent.py
+  let avent = null;
+  const fAvent = join(RACINE, 'avent-data.js');
+  if(existsSync(fAvent)){
+    const s = readFileSync(fAvent, 'utf8');
+    avent = JSON.parse(s.slice(s.indexOf('/*JSON*/') + 8, s.indexOf('/*FIN*/')));
+  }
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const chiffre = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k,
-    new TextEncoder().encode(JSON.stringify({ verif: 'nous-deux-ok', plaisirs })));
+    new TextEncoder().encode(JSON.stringify({ verif: 'nous-deux-ok', plaisirs, avent })));
   writeFileSync(join(RACINE, 'hot', 'contenu.nd'),
     'nd1:' + Buffer.from(iv).toString('base64') + ':' + Buffer.from(chiffre).toString('base64'));
   console.log(`✓ Plaisirs Intimes : ${plaisirs.questions.length} questions, ${plaisirs.defis.length} défis`);
+  console.log(avent ? `✓ Love Calendrier : ${avent.length} cartes` : '(Love Calendrier : avent-data.js absent, rien ajouté)');
 
   // 2. Images
   const dossier = join(RACINE, 'hot-sources');

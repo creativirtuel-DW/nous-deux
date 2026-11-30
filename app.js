@@ -1439,6 +1439,12 @@ function renderHistory(){
     wrap.appendChild(row);
   });
 
+  // ---- Love Calendrier (30/11/2026) : les cartes découvertes par chacun, en toute transparence ----
+  if(isAdminUnlocked() && typeof aventHistoriqueHTML === 'function'){
+    const html = aventHistoriqueHTML();
+    if(html){ const sec = document.createElement('div'); sec.innerHTML = html; wrap.appendChild(sec.firstChild); }
+  }
+
   // ---- Cartes laissées de côté (25/11/2026) : pour comprendre ce qui n'a pas plu ----
   if(isAdminUnlocked()){
     const labelsCartes = { question:'💬 Question', defi:'🔥 Défi', gage:'😈 Cap ou pas', distance:'🔥 Défi' };

@@ -2179,3 +2179,80 @@ main#views{ flex:1; min-height:0; position:relative; }
   0%,100%{ transform:scale(1); box-shadow: 0 0 0 1px rgba(255,214,140,0.12) inset, 0 10px 26px -10px rgba(200,20,60,0.6); border-color: rgba(255,214,140,0.55); }
   50%{ transform:scale(1.035); box-shadow: 0 0 0 1px rgba(255,214,140,0.5) inset, 0 0 30px 4px rgba(255,190,90,0.55); border-color: #FFD98A; } }
 .av-tuile.av-attire.av-non{ animation: avNon .45s ease; }
+
+/* --- dos de la carte : piments, puis retournement (30/11/2026) --- */
+.av-carte[hidden]{ display:none; }
+.av-dos{ min-height:380px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; overflow:hidden;
+  background:
+    radial-gradient(70% 45% at 50% 50%, rgba(255,200,120,.22), transparent 70%),
+    linear-gradient(165deg, #7A0F2B 0%, #3A0718 70%); }
+.av-dos-motif{ position:absolute; inset:10px; border-radius:16px; border:1px solid rgba(231,182,90,.55); pointer-events:none;
+  background:
+    repeating-linear-gradient(45deg, rgba(231,182,90,.08) 0 2px, transparent 2px 16px),
+    repeating-linear-gradient(-45deg, rgba(231,182,90,.08) 0 2px, transparent 2px 16px); }
+.av-dos-titre{ position:relative; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:26px; color:#FFD98A; }
+.av-dos-piments{ position:relative; display:flex; gap:6px; font-size:54px; line-height:1; }
+.av-dos-piments span{ display:inline-block; opacity:0; animation: avPiment .5s cubic-bezier(.2,1.6,.4,1) both; filter: drop-shadow(0 0 14px rgba(255,60,40,.75)); }
+@keyframes avPiment{ from{ opacity:0; transform: scale(.2) rotate(-25deg); } to{ opacity:1; transform:none; } }
+.av-dos-niveau{ position:relative; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.18em; color:#fff;
+  padding:5px 14px; border-radius:999px; background: rgba(255,255,255,.1); border:1px solid rgba(255,214,140,.45); }
+.av-p3 .av-dos-niveau{ background: linear-gradient(135deg, #FB2D4E, #FF8A3D); border-color: transparent; box-shadow: 0 0 18px rgba(255,60,60,.6); }
+.av-p2 .av-dos-niveau{ background: linear-gradient(135deg, #C2185B, #FB5A63); border-color: transparent; }
+.av-dos-date{ position:relative; font-size:11px; text-transform:uppercase; letter-spacing:.2em; color:#F6D7DE; opacity:.8; }
+.av-carte.av-ferme{ animation: avFerme .38s ease-in forwards; }
+.av-carte.av-ouvre{ animation: avOuvre .42s ease-out both; }
+@keyframes avFerme{ from{ transform: scaleX(1); } to{ transform: scaleX(0); } }
+@keyframes avOuvre{ from{ transform: scaleX(0); } to{ transform: scaleX(1); } }
+.av-carte-tete span{ letter-spacing:0; font-size:15px; }
+.av-face{ min-height:380px; display:flex; flex-direction:column; justify-content:center; }
+.av-face .av-carte-tete{ position:absolute; top:22px; left:20px; right:20px; }
+
+/* --- Love Calendrier : Mes cartes / Cartes reçues (30/11/2026) --- */
+.av-pastille{ position:absolute; top:8px; right:8px; min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border-radius:999px;
+  background:#FF2D4A; color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;
+  box-shadow: 0 0 0 2px #3A0718, 0 4px 10px rgba(255,40,70,.5); z-index:2; }
+.av-carte-aide{ font-size:12px; color:#F6D7DE; opacity:.75; margin:10px 0 0; }
+.av-page{ position:fixed; inset:0; z-index:600; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  background:
+    radial-gradient(100% 50% at 50% 0%, rgba(200,20,60,0.35), transparent 60%),
+    linear-gradient(180deg, #1A0B1A 0%, var(--bg-deep) 100%);
+  animation: qdjEntre .3s ease both; }
+.av-page-corps{ position:relative; max-width:430px; margin:0 auto; box-sizing:border-box; padding: calc(22px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+.av-page-titre{ text-align:center; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:32px; color:#FFD98A; margin:6px 0 16px; }
+.av-onglets{ display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; border-radius:999px; background: rgba(255,255,255,.06); border:1px solid var(--line-2); }
+.av-onglet{ position:relative; border:none; border-radius:999px; padding:10px 8px; font-family:inherit; font-size:14px; font-weight:700; color: var(--muted); background:transparent; cursor:pointer; }
+.av-onglet.actif{ color:#fff; background: linear-gradient(135deg, #C2185B, #FB5A63); box-shadow: 0 6px 16px -6px rgba(251,90,99,.6); }
+.av-onglet-n{ display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; margin-left:6px; padding:0 5px; box-sizing:border-box;
+  border-radius:999px; background:#FF2D4A; color:#fff; font-size:11px; font-weight:800; vertical-align:1px; box-shadow: 0 0 0 2px rgba(0,0,0,.25); }
+.av-page-aide{ font-size:13px; color: var(--muted); text-align:center; margin:14px 6px 16px; line-height:1.45; }
+.av-mini{ position:relative; margin:0 0 12px; padding:14px; border-radius:18px; color: var(--cream);
+  background: linear-gradient(165deg, #4A0A1C 0%, #24061A 80%); border:1px solid rgba(231,182,90,.45); box-shadow: var(--shadow-sm); }
+.av-mini-afaire{ border-color:#FFD98A; box-shadow: 0 0 0 1px rgba(255,217,138,.35), 0 0 22px -4px rgba(255,190,90,.45); }
+.av-mini-afaire::after{ content:''; position:absolute; top:-5px; right:-5px; width:14px; height:14px; border-radius:50%; background:#FF2D4A; box-shadow: 0 0 0 2px var(--bg-deep); }
+.av-mini-tete{ display:flex; justify-content:space-between; align-items:center; font-size:13px; margin-bottom:8px; }
+.av-mini-tete b{ font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:#FFD98A; }
+.av-mini-corps{ display:flex; gap:12px; align-items:flex-start; }
+.av-mini-ic{ font-size:34px; line-height:1; flex:0 0 auto; }
+.av-mini h4{ margin:0 0 4px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:21px; color:#FFE6B0; }
+.av-mini p{ margin:0; font-size:13.5px; line-height:1.45; color:#F3E3E7; }
+.av-btn{ width:100%; margin-top:12px; }
+.av-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.av-btns .av-btn{ margin-top:10px; font-size:13.5px; padding-left:8px; padding-right:8px; }
+.av-statut{ margin-top:12px; font-size:12.5px; color: var(--muted); text-align:center; }
+.av-statut-vif{ color:#FFD98A; font-weight:700; }
+.av-mini-de{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#FF9FB0; font-weight:700; margin-bottom:4px; }
+.av-intro .evt-popup-carte{ max-height:calc(100vh - 40px); overflow-y:auto; }
+.av-intro .evt-popup-carte p{ margin-bottom:10px; }
+.av-intro-attention{ color:#FF6B81 !important; font-style:normal !important; }
+.av-intro-attention b{ color:#FF2D4A; }
+.av-intro .evt-popup-carte p.av-intro-fin{ color:#FFE3A3; font-style:italic; font-size:16px; margin:4px 0 14px; }
+.av-intro-case{ display:flex; justify-content:center; margin:0 0 12px; }
+.av-h-bilan{ font-size:12.5px; color: var(--cream); background: var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 10px; line-height:1.6; }
+.av-h-table{ width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; }
+.av-h-table th{ text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color: var(--peach); padding:6px 4px; border-bottom:1px solid var(--line-2); }
+.av-h-table th:first-child, .av-h-jour{ width:52px; }
+.av-h-table td{ vertical-align:top; padding:8px 4px; border-bottom:1px solid var(--line); color: var(--cream); line-height:1.35; }
+.av-h-table td small{ display:block; color: var(--muted); font-size:10.5px; margin-top:3px; }
+.av-h-jour{ color: var(--muted); font-size:11px; }
+.av-h-vide{ color: var(--muted-2); }
+.av-h-p{ font-size:10px; }

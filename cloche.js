@@ -219,6 +219,8 @@ function clocheAller(tag){
     qdj:      () => qdjOuvrir(),
     coffre:   () => cjOuvrirPage(),
     envies:   () => envOuvrirListe(),
+    avent:    () => aventOuvrirPage('recues'),
+    'avent-confirmer': () => aventOuvrirPage('mes'),
     'mode-couple': () => { if(typeof piVisible === 'function' && piVisible()) piOuvrir(); }
   };
   if(!cat && typeof catPageActive !== 'undefined' && catPageActive){ catPageActive = null; catSignature = ''; }
