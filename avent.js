@@ -312,13 +312,15 @@ function aventCarteHTML(v, chezMoi){
   if(chezMoi){
     if(!v.etat) pied = '<button type="button" class="btn-primary av-btn" data-av-utiliser="' + v.jour + '">Utiliser la carte</button>';
     else if(v.etat === 'envoyee') pied = '<div class="av-statut">⏳ Envoyée à ' + nomAutre + (v.renvois ? ' · renvoyée ' + v.renvois + ' fois' : '') + ' : en attente de réalisation</div>';
-    else if(v.etat === 'realisee') pied = '<div class="av-statut av-statut-vif">' + nomAutre + ' dit l’avoir réalisée !</div>'
+    else if(v.etat === 'realisee') pied = aventReponseHTML(v, nomAutre) + '<div class="av-statut av-statut-vif">' + nomAutre + ' dit l’avoir réalisée !</div>'
       + '<div class="av-btns"><button type="button" class="btn-primary av-btn" data-av-confirmer="' + v.jour + '">✅ Confirmer</button>'
       + '<button type="button" class="btn-ghost av-btn" data-av-renvoyer="' + v.jour + '">↩️ Renvoyer la carte</button></div>';
   }else{
     if(v.etat === 'envoyee') pied = (v.renvois ? '<div class="av-statut av-statut-vif">↩️ ' + nomAutre + ' te l’a renvoyée : pas encore réalisée à son goût !</div>' : '')
+      + '<label class="av-rep-label" for="av-rep-' + v.jour + '">💬 Ta réponse à ' + nomAutre + ' <small>(facultatif)</small></label>'
+      + '<textarea class="av-rep-champ" id="av-rep-' + v.jour + '" data-av-rep="' + v.jour + '" rows="3" maxlength="1000" placeholder="Écris-lui ici ta réponse…">' + escapeHtml(v.reponse || '') + '</textarea>'
       + '<button type="button" class="btn-primary av-btn" data-av-realise="' + v.jour + '">C’est réalisé ✓</button>';
-    else if(v.etat === 'realisee') pied = '<div class="av-statut">⏳ En attente de la confirmation de ' + nomAutre + '</div>';
+    else if(v.etat === 'realisee') pied = aventReponseHTML(v, 'Ta réponse', true) + '<div class="av-statut">⏳ En attente de la confirmation de ' + nomAutre + '</div>';
   }
   const aFaire = (chezMoi && v.etat === 'realisee') || (!chezMoi && v.etat === 'envoyee');
   return '<div class="av-mini' + (aFaire ? ' av-mini-afaire' : '') + '">'
@@ -326,6 +328,13 @@ function aventCarteHTML(v, chezMoi){
     + '<div class="av-mini-corps"><span class="av-mini-ic">' + escapeHtml(c.ic || '🎁') + '</span>'
     + '<div>' + (chezMoi ? '' : '<div class="av-mini-de">Carte gagnée par ' + nomAutre + ' · à toi de la réaliser</div>') + '<h4>' + escapeHtml(c.t) + '</h4><p>' + escapeHtml(chezMoi ? texte : '« ' + texte + ' »') + '</p></div></div>'
     + pied + '</div>';
+}
+
+// Réponse écrite (01/12/2026) : bulle affichée sous la carte.
+function aventReponseHTML(v, qui, moi){
+  if(!v.reponse) return '';
+  return '<div class="av-rep-bulle' + (moi ? ' av-rep-moi' : '') + '"><b>' + (moi ? qui : '💬 Réponse de ' + qui) + '</b>'
+    + escapeHtml(v.reponse).replace(/\n/g, '<br>') + '</div>';
 }
 
 function aventRenderPage(){
@@ -350,7 +359,20 @@ function aventRenderPage(){
         ? 'Utilise une carte au moment de ton choix : ' + nomAutre + ' la reçoit et doit la réaliser. <b>Les cartes non utilisées sont perdues après le 25 décembre.</b>'
         : 'Les cartes que ' + nomAutre + ' a utilisées : réalise l’action, puis touche « C’est réalisé ».') + '</p>'
     + liste + '</div>';
-  if(el.innerHTML !== html) el.innerHTML = html;
+  if(el.innerHTML === html) return;
+  const saisies = {};
+  let focus = null, sel = null;
+  el.querySelectorAll('[data-av-rep]').forEach(t => {
+    saisies[t.dataset.avRep] = t.value;
+    if(document.activeElement === t){ focus = t.dataset.avRep; sel = [t.selectionStart, t.selectionEnd]; }
+  });
+  const haut = el.scrollTop;
+  el.innerHTML = html;
+  el.querySelectorAll('[data-av-rep]').forEach(t => {
+    if(saisies[t.dataset.avRep] !== undefined) t.value = saisies[t.dataset.avRep];
+    if(focus === t.dataset.avRep){ t.focus(); try{ t.setSelectionRange(sel[0], sel[1]); }catch(e){} }
+  });
+  el.scrollTop = haut;
 }
 
 function aventMaj(pid, jour, champs){ roomRef.child('avent/' + pid + '/' + jour).update(champs); }
@@ -373,7 +395,8 @@ function aventHistoriqueHTML(){
     if(!c) return '<td class="av-h-vide">?</td>';
     const perdue = !v.etat && aventApresNoel();
     return '<td><span class="av-h-p">' + '🌶️'.repeat(c.p || 1) + '</span> ' + escapeHtml(c.ic || '') + ' <b>' + escapeHtml(c.t) + '</b>'
-      + '<small>' + (perdue ? '❌ perdue (pas utilisée)' : etats[v.etat] || '🗂️ gardée, pas encore utilisée') + (v.renvois ? ' · renvoyée ' + v.renvois + '×' : '') + '</small></td>';
+      + '<small>' + (perdue ? '❌ perdue (pas utilisée)' : etats[v.etat] || '🗂️ gardée, pas encore utilisée') + (v.renvois ? ' · renvoyée ' + v.renvois + '×' : '') + '</small>'
+      + (v.reponse ? '<small>💬 « ' + escapeHtml(v.reponse) + ' »</small>' : '') + '</td>';
   };
   const bilan = pid => {
     const n = { 1: 0, 2: 0, 3: 0 };
@@ -400,8 +423,12 @@ document.addEventListener('click', e => {
     aventMaj(me.id, b.dataset.avUtiliser, { etat: 'envoyee', envoi: Date.now() });
     if(typeof notifyPartner === 'function') notifyPartner('🎁 ' + nom + ' utilise une carte !', nom + ' a joué une carte du Love Calendrier : découvre-la et réalise-la !', 'avent');
   }else if(b.dataset.avRealise){
-    aventMaj(partnerId, b.dataset.avRealise, { etat: 'realisee', realise: Date.now() });
-    if(typeof notifyPartner === 'function') notifyPartner('✨ Carte réalisée ?', nom + ' dit avoir réalisé ta carte du Love Calendrier : confirme-le !', 'avent-confirmer');
+    const champ = document.querySelector('[data-av-rep="' + b.dataset.avRealise + '"]');
+    const reponse = champ ? champ.value.trim().slice(0, 1000) : '';
+    aventMaj(partnerId, b.dataset.avRealise, Object.assign({ etat: 'realisee', realise: Date.now() }, reponse ? { reponse } : {}));
+    if(typeof notifyPartner === 'function') notifyPartner('✨ Carte réalisée ?', reponse
+      ? nom + ' a réalisé ta carte du Love Calendrier et t’a écrit une réponse : viens la lire !'
+      : nom + ' dit avoir réalisé ta carte du Love Calendrier : confirme-le !', 'avent-confirmer');
   }else if(b.dataset.avConfirmer){
     aventMaj(me.id, b.dataset.avConfirmer, { etat: 'confirmee', confirme: Date.now() });
     if(typeof notifyPartner === 'function') notifyPartner('💝 Carte validée', nom + ' a confirmé : la carte est réalisée. Merci !', 'avent');
