@@ -42,6 +42,10 @@ function aventTirage(jour){
   const banque = aventBanque();
   const deja = aventCase(me.id, jour);
   if(deja && deja.c){ const c = banque.find(x => x.id === deja.c); if(c) return c; }
+  // Tirage fixé à l'avance (01/12/2026, Love-Calendrier-tirage.xlsx) : la carte prévue ce jour-là.
+  const prevu = (window.AVENT_TIRAGE || window.AVENT_TIRAGE_CLAIR || {})[me.id];
+  const idPrevu = prevu && prevu[String(jour)];
+  if(idPrevu){ const c = banque.find(x => x.id === idPrevu); if(c) return c; }
   const mes = Object.values((state.avent && state.avent[me.id]) || {}).map(v => v && v.c).filter(Boolean);
   const chezAutre = (aventCase(partnerId, jour) || {}).c;
   let pool = banque.filter(c => mes.indexOf(c.id) === -1 && c.id !== chezAutre);

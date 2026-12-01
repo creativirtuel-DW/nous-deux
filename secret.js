@@ -14,7 +14,7 @@
 const SECRET_LS = 'nousdeux_code_secret';
 const SECRET_SEL = 'nous-deux/contenu';
 const SECRET_TOURS = 210000;
-const SECRET_VERSION = '5';            // à incrémenter si le contenu chiffré change (cache)
+const SECRET_VERSION = '6';            // à incrémenter si le contenu chiffré change (cache)
 
 let secretCle = null;                  // CryptoKey du contenu
 let secretContenu = null;              // { verif, plaisirs }
@@ -45,6 +45,7 @@ async function secretEssayer(code){
     secretContenu = json;
     window.PLAISIRS = json.plaisirs;     // banque de Plaisirs Intimes (plaisirs.js)
     if(json.avent) window.AVENT = json.avent;   // cartes du Love Calendrier (avent.js)
+    if(json.aventTirage) window.AVENT_TIRAGE = json.aventTirage;   // tirage fixé jour par jour (01/12/2026)
     return true;
   }catch(e){ return false; }
 }
