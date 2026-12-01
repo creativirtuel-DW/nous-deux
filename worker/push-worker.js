@@ -225,6 +225,44 @@ function messageJourJ(){
   };
 }
 
+// =====================================================================
+//  LOVE CALENDRIER : rappel de 20 h 30 (01/12/2026)
+// =====================================================================
+// L'appli signale chaque case ouverte (action « avent-ouvert » → KV avent:<room>:<joueur>:<jour>).
+// Du 1er au 24 décembre à 20 h 30, celui/celle qui n'a pas ouvert sa case du jour est prévenu(e).
+const AVENT_DERNIER_JOUR = 24;
+function messageRappelCase(){
+  return {
+    title: '🎄 Ta case du jour t’attend !',
+    body: 'Tu n’as pas encore ouvert ta case du Love Calendrier… À minuit, il sera trop tard : ta surprise du jour sera perdue ! 🌶️',
+    tag: 'lutins', url: './index.html'
+  };
+}
+// jour de décembre (1-24) à Paris, sinon 0
+function jourAvent(date){
+  const j = paris(date).jour;   // AAAA-MM-JJ
+  const mois = +j.slice(5, 7), jour = +j.slice(8, 10);
+  return mois === 12 && jour >= 1 && jour <= AVENT_DERNIER_JOUR ? jour : 0;
+}
+async function rappelCase(env, cible, quand){
+  const maintenant = quand || new Date();
+  const jour = (cible && cible.jour) || jourAvent(maintenant);
+  if(!jour) return { jour: 0, bilan: 'hors période' };
+  const rooms = await listerInscrits(env);
+  const bilan = [];
+  for(const room of Object.keys(rooms)){
+    if(cible && cible.room !== room) continue;
+    for(const joueur of ['p1', 'p2']){
+      if(cible && cible.joueur && cible.joueur !== joueur) continue;
+      const inscrit = rooms[room][joueur];
+      if(!inscrit) continue;
+      if(await env.QDJ.get('avent:' + room + ':' + joueur + ':' + jour)){ bilan.push([joueur, 'case déjà ouverte']); continue; }
+      bilan.push([joueur, await envoyerOuPurger(env, room, joueur, inscrit, messageRappelCase())]);
+    }
+  }
+  return { jour, bilan };
+}
+
 async function envoyerOuPurger(env, room, joueur, inscrit, payload){
   try{
     const status = await envoyerPush(inscrit.sub, payload, env);
@@ -372,6 +410,18 @@ export default {
         return json({ ok: true }, 200, headers);
       }
 
+      if(body.action === 'avent-ouvert'){
+        const jour = parseInt(body.jour, 10);
+        if(!(jour >= 1 && jour <= 31)) return json({ error: 'jour invalide' }, 400, headers);
+        await env.QDJ.put('avent:' + room + ':' + joueur + ':' + jour, '1', { expirationTtl: 3 * 86400 });
+        return json({ ok: true }, 200, headers);
+      }
+
+      if(body.action === 'test' && body.moment === 'avent'){
+        try{ return json(await rappelCase(env, { room, joueur, jour: parseInt(body.jour, 10) || 0 }), 200, headers); }
+        catch(e){ return json({ error: String(e && e.message || e) }, 500, headers); }
+      }
+
       if(body.action === 'test' && body.moment === 'absence'){
         try{ return json(await relanceAbsence(env, { room, joueur }), 200, headers); }
         catch(e){ return json({ error: String(e && e.message || e) }, 500, headers); }
@@ -413,6 +463,11 @@ export default {
     const h = paris(quand).heure;
     // Jour J du Love Calendrier (01/12/2026) : déclencheur exceptionnel « 25 8 * * * » (9 h 25 de Paris),
     // et la notification de 10 h est annulée ce jour-là (elle reprend le lendemain).
+    // Love Calendrier : déclencheur « 30 19 * * * » = 20 h 30 de Paris en décembre (heure d'hiver).
+    if(quand.getUTCMinutes() === 30){
+      if(h === 20) ctx.waitUntil(rappelCase(env, null, quand));
+      return;
+    }
     if(quand.getUTCMinutes() === 25){
       if(paris(quand).jour === MATIN_JOUR_J && h === 9) ctx.waitUntil(tournee(env, 'matin'));
       return;

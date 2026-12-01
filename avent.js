@@ -55,6 +55,15 @@ function aventTirage(jour){
   for(const c of pool){ r -= (AVENT_POIDS[c.p] || 1); if(r <= 0) return c; }
   return pool[pool.length - 1] || null;
 }
+// Rappel de 20 h 30 (01/12/2026) : le serveur doit savoir que la case du jour est ouverte.
+// Envoyé à l'ouverture de la case, puis encore une fois par jour au lancement de l'appli (sécurité).
+function aventSignalerOuverte(jour, force){
+  if(typeof qdjWorker !== 'function' || !me || !me.id || !jour) return;
+  const cle = 'nd_avent_signal_' + me.id + '_' + jour;
+  try{ if(!force && localStorage.getItem(cle)) return; localStorage.setItem(cle, '1'); }catch(e){}
+  qdjWorker({ action: 'avent-ouvert', jour: jour });
+}
+
 function aventTexte(x){
   return String(x || '').replace(/\{autre\}/g, (state.players && state.players[partnerId]) || 'Ton/ta partenaire');
 }
@@ -95,6 +104,7 @@ function renderAvent(){
   if(pt) pt.style.display = periode ? 'none' : '';
   if(!periode) return;
   const d = aventAujourdhui();
+  if(periode === 'ouvert' && aventCase(me.id, d.jour)) aventSignalerOuverte(d.jour);
   let chiffre, mois = 'décembre', etat, classe = '';
   if(periode === 'veille'){ chiffre = '30'; mois = 'novembre'; etat = '❤️ On y est presque !'; classe = 'av-verrou'; }
   else if(periode === 'noel'){ chiffre = d.mois === 1 ? '🎁' : String(d.jour); mois = d.mois === 1 ? 'janvier' : mois; etat = 'Mes cartes 🎄'; }
@@ -174,6 +184,7 @@ function aventToucher(){
     // Mémorisée tout de suite : fermer l'appli pendant la cinématique ne fait pas perdre la case.
     if(!deja || deja.c !== carte.id){
       try{ roomRef.child('avent/' + me.id + '/' + jour).set({ ts: (deja && deja.ts) || Date.now(), c: carte.id }); }catch(e){}
+      aventSignalerOuverte(jour, true);
     }
     if(deja && deja.c === carte.id) aventMontrerCarte(jour, false, carte);
     else aventCinematique(jour, false, carte);
