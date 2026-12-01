@@ -215,6 +215,16 @@ function messageLutins(){
   };
 }
 
+// Matin spécial (01/12/2026) : ouverture du Love Calendrier, remplace le 10 h.
+const MATIN_JOUR_J = '2026-12-01';
+function messageJourJ(){
+  return {
+    title: '🎄 Love Calendrier',
+    body: 'C’est le jour J ! Les Lutins Coquins sont arrivés ! Va vite découvrir ce qui se cache dans ton calendrier 🌶️',
+    tag: 'lutins', url: './index.html'
+  };
+}
+
 async function envoyerOuPurger(env, room, joueur, inscrit, payload){
   try{
     const status = await envoyerPush(inscrit.sub, payload, env);
@@ -239,11 +249,12 @@ async function tournee(env, moment, cible){
 
       if(moment === 'matin'){
         // Relancé(e) à 9 h pour absence ce même jour : pas de seconde notification à 10 h.
-        if(!cible){
+        if(!cible && paris(maintenant).jour !== MATIN_JOUR_J){
           const relance = parseInt(await env.QDJ.get('relance:' + room + ':' + joueur) || '0', 10);
           if(relance && paris(new Date(relance)).jour === paris(maintenant).jour) continue;
         }
-        bilan.push([joueur, await envoyerOuPurger(env, room, joueur, inscrit, messageMatin())]);
+        const msg = paris(maintenant).jour === MATIN_JOUR_J ? messageJourJ() : messageMatin();
+        bilan.push([joueur, await envoyerOuPurger(env, room, joueur, inscrit, msg)]);
       }else if(paris(maintenant).jour === SOIR_LUTINS){
         // Veille du Love Calendrier : tout le monde reçoit ce message à la place de celui de 20 h.
         bilan.push([joueur, await envoyerOuPurger(env, room, joueur, inscrit, messageLutins())]);
@@ -398,7 +409,15 @@ export default {
   // le Worker est réveillé aux deux heures possibles et n'agit qu'à la bonne.
   async scheduled(event, env, ctx){
     if(!env.QDJ) return;
-    const h = paris(new Date(event.scheduledTime || Date.now())).heure;
+    const quand = new Date(event.scheduledTime || Date.now());
+    const h = paris(quand).heure;
+    // Jour J du Love Calendrier (01/12/2026) : déclencheur exceptionnel « 25 8 * * * » (9 h 25 de Paris),
+    // et la notification de 10 h est annulée ce jour-là (elle reprend le lendemain).
+    if(quand.getUTCMinutes() === 25){
+      if(paris(quand).jour === MATIN_JOUR_J && h === 9) ctx.waitUntil(tournee(env, 'matin'));
+      return;
+    }
+    if(h === HEURE_MATIN && paris(quand).jour === MATIN_JOUR_J) return;
     if(h === HEURE_MATIN) ctx.waitUntil(tournee(env, 'matin'));
     else if(h === HEURE_SOIR) ctx.waitUntil(tournee(env, 'soir'));
     else if(h === HEURE_ABSENCE) ctx.waitUntil(relanceAbsence(env));
